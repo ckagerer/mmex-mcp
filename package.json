@@ -42,6 +42,7 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "verify": "npm run typecheck && npm run lint && npm run test",
+    "prepare": "npm run build",
     "prepublishOnly": "npm run verify && npm run build"
   },
   "dependencies": {
