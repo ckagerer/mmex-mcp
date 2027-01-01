@@ -101,14 +101,16 @@ export function registerDatabaseInfo(server: McpServer, context: ServerContext, 
         `SELECT COUNT(*) n FROM CHECKINGACCOUNT_V1
          WHERE NOT (${liveRows("CHECKINGACCOUNT_V1")})`,
       );
-      const currencies = db.query<{ CURRENCY_SYMBOL: string }>(
-        "SELECT CURRENCY_SYMBOL FROM CURRENCYFORMATS_V1 ORDER BY CURRENCYID",
+      // Real MMEX files often leave CURRENCY_SYMBOL NULL (prefix/suffix symbols
+      // used instead); fall back to CURRENCYNAME so output stays informative.
+      const currencies = db.query<{ CURRENCY_SYMBOL: string | null; CURRENCYNAME: string }>(
+        "SELECT CURRENCY_SYMBOL, CURRENCYNAME FROM CURRENCYFORMATS_V1 ORDER BY CURRENCYID",
       );
 
       const baseId = db.liveInfo().get("basecurrencyid");
       const base = baseId
-        ? db.queryOne<{ CURRENCY_SYMBOL: string }>(
-            "SELECT CURRENCY_SYMBOL FROM CURRENCYFORMATS_V1 WHERE CURRENCYID = ?",
+        ? db.queryOne<{ CURRENCY_SYMBOL: string | null; CURRENCYNAME: string }>(
+            "SELECT CURRENCY_SYMBOL, CURRENCYNAME FROM CURRENCYFORMATS_V1 WHERE CURRENCYID = ?",
             [Number(baseId)],
           )
         : undefined;
@@ -124,7 +126,7 @@ export function registerDatabaseInfo(server: McpServer, context: ServerContext, 
           schemaVersion: db.schema.version,
           schemaVerified: db.schema.verified,
           schemaWarning: db.schema.warning,
-          baseCurrency: base?.CURRENCY_SYMBOL ?? null,
+          baseCurrency: base?.CURRENCY_SYMBOL || base?.CURRENCYNAME || null,
         },
         safety: {
           readOnly: proof.writeRejectedWith !== null,
@@ -140,7 +142,7 @@ export function registerDatabaseInfo(server: McpServer, context: ServerContext, 
           excludedTransactions: excluded?.n ?? 0,
           earliestDate: live?.lo ?? null,
           latestDate: live?.hi ?? null,
-          currencies: currencies.map((c) => c.CURRENCY_SYMBOL),
+          currencies: currencies.map((c) => c.CURRENCY_SYMBOL || c.CURRENCYNAME),
         },
       };
 

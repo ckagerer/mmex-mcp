@@ -56,7 +56,9 @@ export class CurrencyResolver {
   ) {
     for (const row of db.query<{
       CURRENCYID: number;
-      CURRENCY_SYMBOL: string;
+      // Many real MMEX files leave CURRENCY_SYMBOL NULL (prefix/suffix symbols
+      // are used instead); fall back to the currency name for display labels.
+      CURRENCY_SYMBOL: string | null;
       CURRENCYNAME: string;
       SCALE: number | null;
       BASECONVRATE: number | null;
@@ -67,7 +69,7 @@ export class CurrencyResolver {
       try {
         this.currencies.set(row.CURRENCYID, {
           id: row.CURRENCYID,
-          symbol: row.CURRENCY_SYMBOL,
+          symbol: row.CURRENCY_SYMBOL || row.CURRENCYNAME,
           name: row.CURRENCYNAME,
           places: placesFromScale(row.SCALE),
           baseConvRate: row.BASECONVRATE !== null && row.BASECONVRATE > 0 ? row.BASECONVRATE : 1,
